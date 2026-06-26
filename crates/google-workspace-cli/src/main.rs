@@ -31,6 +31,7 @@ mod formatter;
 mod fs_util;
 mod generate_skills;
 mod helpers;
+mod mcp_server;
 mod logging;
 mod oauth_config;
 mod output;
@@ -130,6 +131,12 @@ async fn run() -> Result<(), GwsError> {
     if first_arg == "generate-skills" {
         let gen_args: Vec<String> = args.iter().skip(2).cloned().collect();
         return generate_skills::handle_generate_skills(&gen_args).await;
+    }
+
+    // Handle the `mcp` command
+    if first_arg == "mcp" {
+        let mcp_args: Vec<String> = args.iter().skip(2).cloned().collect();
+        return mcp_server::handle_mcp_command(&mcp_args).await;
     }
 
     // Handle the `auth` command
@@ -443,6 +450,7 @@ fn print_usage() {
     println!("USAGE:");
     println!("    gws <service> <resource> [sub-resource] <method> [flags]");
     println!("    gws schema <service.resource.method> [--resolve-refs]");
+    println!("    gws mcp serve");
     println!();
     println!("EXAMPLES:");
     println!("    gws drive files list --params '{{\"pageSize\": 10}}'");

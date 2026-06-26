@@ -1,0 +1,51 @@
+name: Build MCP tarball (local test)
+
+# Manually triggered — used to build and download a gws binary with `gws mcp serve`
+# without requiring a local Rust install.
+#
+# Usage:
+#   gh workflow run build-mcp.yml -R zachfremder-affirm/gws-cli --ref feat/mcp-serve
+#   gh run list -R zachfremder-affirm/gws-cli --workflow build-mcp.yml
+#   gh run download <run-id> -R zachfremder-affirm/gws-cli --name google-workspace-cli-aarch64-apple-darwin
+
+on:
+  workflow_dispatch:
+    inputs:
+      target:
+        description: "Rust target triple"
+        required: false
+        default: "aarch64-apple-darwin"
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: macos-latest
+    steps:
+      - uses: actions/checkout@34e114876b0b11c390a56381ad16ebd13914f8d5 # v4
+
+      - uses: dtolnay/rust-toolchain@631a55b12751854ce901bb631d5902ceb48146f7 # stable
+        with:
+          targets: ${{ github.event.inputs.target }}
+
+      - name: Build
+        run: cargo build --release --target ${{ github.event.inputs.target }}
+
+      - name: Package
+        run: |
+          TARGET="${{ github.event.inputs.target }}"
+          ARTIFACT="google-workspace-cli-${TARGET}"
+          mkdir -p staging
+          cp "target/${TARGET}/release/gws" staging/
+          cp LICENSE README.md staging/
+          tar czf "${ARTIFACT}.tar.gz" -C staging .
+          shasum -a 256 "${ARTIFACT}.tar.gz" > "${ARTIFACT}.tar.gz.sha256"
+
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with:
+          name: google-workspace-cli-${{ github.event.inputs.target }}
+          path: |
+            google-workspace-cli-${{ github.event.inputs.target }}.tar.gz
+            google-workspace-cli-${{ github.event.inputs.target }}.tar.gz.sha256
+          retention-days: 7
